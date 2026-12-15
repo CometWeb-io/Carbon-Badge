@@ -2,7 +2,7 @@ import type { BadgeData, BadgeTheme } from './types';
 import { SCORE_MODEL_ID_COMETWEB_BANDS_V1, FORMULA_ID_SWDM_V4_LITE_FIRST_LOAD_V1, FORMULA_ID_SWDM_V4_LITE_RESOURCE_SIZES_V1 } from './types';
 import { clamp } from './utils';
 import { hasInvalidFreshness, normalizeBadgeData, timestampMs } from './normalize';
-import { co2ToScore } from './estimator';
+import { scoreForScale } from './estimator';
 import { translate, type BadgeLanguage } from './locale';
 import { trustedEvidenceUrl, canonicalizeBadgeUrl } from './url';
 export { trustedEvidenceUrl } from './url';
@@ -14,6 +14,7 @@ const SCORE_CLASS_MAP: Record<string, string> = {
     B: 'grade-b',
     C: 'grade-c',
     D: 'grade-d',
+    E: 'grade-e',
     F: 'grade-f',
 };
 
@@ -165,14 +166,15 @@ export function measurementReason(data: BadgeData | null): string {
 }
 
 /** Extra digits near a threshold keep the displayed value inside its letter band. */
-function formatGrams(grams: number, language: BadgeLanguage): string {
+function formatGrams(grams: number, language: BadgeLanguage, scale: BadgeData['gradeScale'] = null): string {
+    const letter = (value: number) => scoreForScale(value, scale);
     const format = (value: number, digits: number) => new Intl.NumberFormat(language, {
         minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false,
     }).format(value);
     if (grams < 0.01) return '<' + format(0.01, 2);
     let digits = 2, display = format(grams, digits);
-    while (digits < 6 && co2ToScore(Number(display.replace(',', '.'))) !== co2ToScore(grams)) display = format(grams, ++digits);
-    return co2ToScore(Number(display.replace(',', '.'))) === co2ToScore(grams) ? display : '<' + format(grams, 2);
+    while (digits < 6 && letter(Number(display.replace(',', '.'))) !== letter(grams)) display = format(grams, ++digits);
+    return letter(Number(display.replace(',', '.'))) === letter(grams) ? display : '<' + format(grams, 2);
 }
 
 export function badgeViewModel(
@@ -182,7 +184,7 @@ export function badgeViewModel(
 ): BadgeViewModel {
     const co2Grams = data.co2Grams as number;
     const score = data.score as NonNullable<BadgeData['score']>;
-    const display = formatGrams(co2Grams, language);
+    const display = formatGrams(co2Grams, language, data.gradeScale);
     const ariaCo2 = display.startsWith('<') ? `${translate('less than', language)} ${display.slice(1)}` : display;
     return {
         published: isPublishedSnapshot(data, trust),
@@ -295,7 +297,7 @@ export function mountBadge(
     const co2Grams = data.co2Grams as number;
     const score = data.score as NonNullable<BadgeData['score']>;
     const scoreClass = SCORE_CLASS_MAP[score] || 'grade-unknown';
-    const co2Display = formatGrams(co2Grams, language);
+    const co2Display = formatGrams(co2Grams, language, data.gradeScale);
     const footerLabel = model.published
         ? 'Published by CometWeb'
         : 'Powered by CometWeb';

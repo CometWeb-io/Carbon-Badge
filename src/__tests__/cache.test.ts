@@ -1,5 +1,5 @@
 /**
- * Tests for localStorage caching layer (cache.ts) — schema v8
+ * Tests for localStorage caching layer (cache.ts) — schema v9
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
@@ -70,11 +70,11 @@ beforeEach(() => {
 
 describe('buildCacheKey', () => {
     it('uses the owned cometweb namespace', () => {
-        expect(key.startsWith('cometweb:carbon-badge:v8:')).toBe(true);
+        expect(key.startsWith('cometweb:carbon-badge:v9:')).toBe(true);
     });
 
     it('does not reuse a v6 entry with a formerly mislabeled scan source', () => {
-        const oldKey = key.replace(':v8:', ':v7:');
+        const oldKey = key.replace(':v9:', ':v8:');
         localStorage.setItem(oldKey, JSON.stringify({
             data: { ...mockData, source: 'published_snapshot' },
             ts: Date.now(),
@@ -237,7 +237,7 @@ describe('clearExpired', () => {
         expect(getCached(key)).toEqual(mockData);
     });
 
-    it.each(['cometweb:carbon-badge:v4:', 'cometweb:carbon-badge:v5:', 'cometweb:carbon-badge:v6:', 'cometweb:carbon-badge:v7:'])('removes owned obsolete schema %s without touching host storage', prefix => {
+    it.each(['cometweb:carbon-badge:v4:', 'cometweb:carbon-badge:v5:', 'cometweb:carbon-badge:v6:', 'cometweb:carbon-badge:v7:', 'cometweb:carbon-badge:v8:'])('removes owned obsolete schema %s without touching host storage', prefix => {
         localStorage.setItem(prefix + 'legacy', 'old payload');
         localStorage.setItem('host-app-key', 'keep-me');
         clearExpired();

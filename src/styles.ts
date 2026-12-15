@@ -76,6 +76,7 @@ const BASE_STYLES = `
   .grade-b { background: #edf2d9; color: #4d621d; }
   .grade-c { background: #fff1cf; color: #805608; }
   .grade-d { background: #ffeadb; color: #984717; }
+  .grade-e { background: #fee7df; color: #9d3b21; }
   .grade-f { background: #fce4e3; color: #a12f2a; }
   .grade-unknown { background: #edf0ee; color: #59665e; font-size: 16px; }
   .cw-badge.loading .cw-grade { animation: cw-pulse 1.5s ease-in-out infinite; }
@@ -152,6 +153,7 @@ const THEME_STYLES: Record<BadgeTheme, string> = {
     .grade-b { background: #3d4926; color: #d3e7a1; }
     .grade-c { background: #524324; color: #f7d68b; }
     .grade-d { background: #543a2a; color: #fac39b; }
+    .grade-e { background: #533429; color: #f8bca6; }
     .grade-f { background: #512e2e; color: #f5b4b0; }
     .grade-unknown { background: #303e35; color: #bfcdc4; }
   `,
