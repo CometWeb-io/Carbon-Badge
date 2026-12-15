@@ -2,7 +2,7 @@ import { parseApiResponse } from '../api-response';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchSingleFlight, clearInFlightRequests } from '../api-client';
 import { canonicalizeBadgeUrl, normalizeBadgeData, } from '../normalize';
-import { estimateCO2Detailed, resetResourceTimingGuard } from '../estimator';
+import { estimateCO2Detailed, resetResourceTimingGuard, swdV4Rating } from '../estimator';
 import { buildBadgeMarkup, mountBadge } from '../render';
 import { timestampMs } from '../normalize';
 import { trustedEvidenceUrl } from '../url';
@@ -119,9 +119,9 @@ describe('measurement and presentation contracts', () => {
     it('formats the same letter boundary in Polish without rounding into the next band', () => {
         vi.stubGlobal('performance', { getEntriesByType: (type: string) => type === 'navigation' ? [{ transferSize: 1024 }] : [] });
         const root = document.createElement('div');
-        mountBadge(root, { ...estimateCO2Detailed().data, co2Grams: 0.09995 }, 'light', { language: 'pl' });
-        expect(root.querySelector('.cw-title')?.textContent).toContain('0,09995g');
-        expect(root.querySelector('.cw-grade')?.textContent).toBe('A+');
+        mountBadge(root, { ...estimateCO2Detailed().data, co2Grams: 0.04004 }, 'light', { language: 'pl' });
+        expect(root.querySelector('.cw-title')?.textContent).toContain('0,04004g');
+        expect(root.querySelector('.cw-grade')?.textContent).toBe('A');
         expect(root.querySelector('[role="status"]')?.getAttribute('aria-label')).toContain('estymacja');
     });
 
@@ -159,9 +159,20 @@ describe('measurement and presentation contracts', () => {
         expect(parseApiResponse({ url: 'https://example.com/', status: 'ready', co2_grams: 0.2, score_model_id: 'future-model' }, { requestedUrl: 'https://example.com/' })).toBeNull();
     });
 
-    it.each([0.09995, 0.19995, 0.39995, 0.69995, 0.99995])('keeps the displayed %f grams inside its letter band', grams => {
+    it.each([0.04004, 0.07904, 0.14504, 0.20904, 0.27804, 0.35904])('keeps the displayed %f grams inside its SWD v4 letter', grams => {
         vi.stubGlobal('performance', { getEntriesByType: (type: string) => type === 'navigation' ? [{ transferSize: 1024 }] : [] });
         const data = normalizeBadgeData({ ...estimateCO2Detailed().data, co2Grams: grams })!;
+        const result = buildBadgeMarkup(data, 'light');
+        const root = document.createElement('div'); root.innerHTML = result.markup;
+        const visible = Number(root.querySelector('.cw-title')?.textContent?.split('g')[0]);
+        // On an inclusive scale the risk is rounding down onto the threshold.
+        expect(swdV4Rating(visible)).toBe(data.score);
+        expect(root.querySelector('.cw-grade')?.textContent).toBe(swdV4Rating(grams));
+    });
+
+    it.each([0.09995, 0.19995, 0.39995, 0.69995, 0.99995])('keeps the displayed %f grams inside its former letter band', grams => {
+        vi.stubGlobal('performance', { getEntriesByType: (type: string) => type === 'navigation' ? [{ transferSize: 1024 }] : [] });
+        const data = normalizeBadgeData({ ...estimateCO2Detailed().data, co2Grams: grams, gradeScale: null })!;
         const result = buildBadgeMarkup(data, 'light');
         const root = document.createElement('div'); root.innerHTML = result.markup;
         const visible = Number(root.querySelector('.cw-title')?.textContent?.split('g')[0]);

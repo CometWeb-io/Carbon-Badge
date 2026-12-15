@@ -1,6 +1,6 @@
-import type { APIResponse, BadgeData, MeasurementStatus, ScoreLetter } from './types';
-import { SCORE_MODEL_ID_COMETWEB_BANDS_V1 } from './types';
-import { co2ToScore } from './estimator';
+import type { APIResponse, BadgeData, GradeScale, MeasurementStatus, ScoreLetter } from './types';
+import { GRADE_SCALE_SWD_V4_RATING, SCORE_MODEL_ID_COMETWEB_BANDS_V1 } from './types';
+import { isScoreLetter, scoreForScale } from './estimator';
 import { toFiniteNumberOrNull } from './utils';
 import { canonicalizeBadgeUrl, trustedEvidenceUrl, validateSnapshotId } from './url';
 import { mapMeasurementSource, parseMeasurementStatus, percentageOrNull, timestampMs, hasInvalidFreshness } from './normalize';
@@ -124,6 +124,12 @@ export function parseApiResponse(
 
     if (scoreModelId && scoreModelId !== SCORE_MODEL_ID_COMETWEB_BANDS_V1) return null;
 
+    // `grade_scale` names the scale the server letter was graded on. Absent
+    // means an older API: the letter is derived from grams on the former bands.
+    // An unknown scale is refused rather than relabeled.
+    const gradeScale: GradeScale | null = apiData.grade_scale == null ? null : GRADE_SCALE_SWD_V4_RATING;
+    if (apiData.grade_scale != null && apiData.grade_scale !== GRADE_SCALE_SWD_V4_RATING) return null;
+
     if (options.requestedSnapshotId && status === 'ready') {
         if (
             !formulaId ||
@@ -134,7 +140,15 @@ export function parseApiResponse(
         }
     }
 
-    const score: ScoreLetter | null = status === 'ready' ? co2ToScore(co2Grams as number) : null;
+    let score: ScoreLetter | null = null;
+    if (status === 'ready') {
+        const serverLetter = apiData.grade ?? apiData.score;
+        // On a named scale the server letter wins; without one, or with a
+        // missing or malformed letter, the grams are graded on that scale.
+        score = gradeScale && isScoreLetter(serverLetter)
+            ? serverLetter
+            : scoreForScale(co2Grams as number, gradeScale);
+    }
     const cleanerThan = percentageOrNull(
         apiData.cleaner_than ?? apiData.benchmark ?? null,
     );
@@ -161,6 +175,7 @@ export function parseApiResponse(
         source: measurementSource,
         formulaId,
         scoreModelId: scoreModelId ?? SCORE_MODEL_ID_COMETWEB_BANDS_V1,
+        gradeScale,
         measurementMethod,
         measuredAt,
         validUntil,

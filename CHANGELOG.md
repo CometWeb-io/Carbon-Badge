@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.0 — 2026-12-15
+
+Heads-up: the same page can now get a different letter, and `ScoreLetter` gains `E`, so exhaustive TypeScript switches over it need a new case. Pin `2.0.7` if you need the former bands.
+
+- Letters follow the SWD v4 digital carbon rating (CO2.js 0.19 `SWDMV4_RATINGS`, inclusive thresholds: A+ 0.040 g, A 0.079 g, B 0.145 g, C 0.209 g, D 0.278 g, E 0.359 g, F above). New letter **E** with its own light and dark colours (`grade-e`, text contrast above 4.5:1).
+- When the API sends `grade_scale: "swd_v4_rating"`, the badge shows the server letter (`grade` / `score`) instead of re-grading the grams. Unknown `grade_scale` values render N/D. Responses without `grade_scale` keep the former `carbon-badge-bands-v1` bands.
+- Local estimates are graded on the SWD v4 scale. The grams were already the SWD v4 per-byte model and are unchanged; the CO2.js 0.19.0 golden matrix now also checks the letter.
+- New exports `swdV4Rating`, `GRADE_SCALE_SWD_V4_RATING` and type `GradeScale`; new optional field `gradeScale` on badge data. `co2ToScore` keeps the former bands.
+- Cache schema 9 drops letters cached by earlier versions.
+- The badge recognises `grade`, `grade_scale` and `stale_reason` in API responses; the response schema documents them.
+- Gzip budgets raised for the new scale and letter: initial embed 10,700 B to 11,000 B, full network embed 15,000 B to 15,100 B, SDK 14,200 B to 14,600 B per format.
+- Dev-dependency advisories cleared (terser, ws) so the release audit passes.
+
 ## 2.0.7 — 2026-11-08
 
 - The "At least X g CO₂e" floor now rounds down, so it never reads higher than the visible resources measured. Floors under 0.01 g get extra digits (up to six) instead of being lifted to 0.01.

@@ -6,13 +6,14 @@
  * carbon score input.
  */
 
-import type { BadgeData, ScoreLetter } from './types';
+import type { BadgeData, GradeScale, ScoreLetter } from './types';
 import { canonicalizeBadgeUrl } from './url';
 import {
     FORMULA_ID_SWDM_V4_LITE_FIRST_LOAD_V1,
     FACTOR_SET_ID_SWDM_V4,
     FORMULA_ID_SWDM_V4_LITE_RESOURCE_SIZES_V1,
     SCORE_MODEL_ID_COMETWEB_BANDS_V1,
+    GRADE_SCALE_SWD_V4_RATING,
 } from './types';
 
 const OPERATIONAL_DC_KWH_PER_GB = 0.055;
@@ -124,7 +125,7 @@ export function estimateCO2Detailed(greenHost: boolean = false): EstimateResult 
     const visibleCo2 = pageWeightBytes > 0 && measured.measuredResourceCount > 0
         ? dataTransferGb * (operationalKwhPerGb + embodiedKwhPerGb) * CI_GLOBAL : null;
     const totalCo2 = !partial && measured.unknownResourceCount === 0 ? visibleCo2 : null;
-    const score = totalCo2 === null ? null : co2ToScore(totalCo2);
+    const score = totalCo2 === null ? null : swdV4Rating(totalCo2);
     // Hidden third-party sizes only push the true value up, so the visible part
     // is an honest floor. Stale URLs and truncated timing histories get no floor.
     const co2LowerBound = totalCo2 === null && measured.unknownResourceCount > 0 &&
@@ -157,6 +158,7 @@ export function estimateCO2Detailed(greenHost: boolean = false): EstimateResult 
             totalCo2 === null ? null : resourceSizeModel ? FORMULA_ID_SWDM_V4_LITE_RESOURCE_SIZES_V1 : FORMULA_ID_SWDM_V4_LITE_FIRST_LOAD_V1,
         scoreModelId:
             totalCo2 === null ? null : SCORE_MODEL_ID_COMETWEB_BANDS_V1,
+        gradeScale: totalCo2 === null ? null : GRADE_SCALE_SWD_V4_RATING,
         measurementMethod:
             totalCo2 === null ? null : resourceSizeModel ? 'resource_timing_resource_sizes' : 'resource_timing_lite',
         measuredAt: totalCo2 === null ? null : new Date().toISOString(),
@@ -291,21 +293,47 @@ function measurePageWeight(): WeightMeasure {
     return unavailable();
 }
 
-/**
- * Map CO₂e grams to the CometWeb Carbon Score letter bands.
- * These are product bands (`carbon-badge-bands-v1`), not the public
- * Digital Carbon Rating Scale thresholds.
- */
-export function co2ToScore(co2Grams: number): ScoreLetter {
+const LETTERS: ScoreLetter[] = ['A+', 'A', 'B', 'C', 'D', 'E', 'F'];
+/** Former CometWeb bands (`carbon-badge-bands-v1`), upper bounds exclusive; the repeated 1 skips E. */
+const BANDS_V1 = [0.1, 0.2, 0.4, 0.7, 1, 1, Infinity];
+/** SWD v4 digital carbon rating (CO2.js 0.19 `SWDMV4_RATINGS`), upper bounds inclusive. */
+const SWD_V4 = [0.040, 0.079, 0.145, 0.209, 0.278, 0.359, Infinity];
+
+function letterFor(co2Grams: number, swd: boolean): ScoreLetter {
     if (!Number.isFinite(co2Grams) || co2Grams < 0) {
         throw new RangeError(
             'co2Grams must be a finite non-negative number',
         );
     }
-    if (co2Grams < 0.1) return 'A+';
-    if (co2Grams < 0.2) return 'A';
-    if (co2Grams < 0.4) return 'B';
-    if (co2Grams < 0.7) return 'C';
-    if (co2Grams < 1.0) return 'D';
-    return 'F';
+    const bounds = swd ? SWD_V4 : BANDS_V1;
+    let i = 0;
+    while (swd ? co2Grams > bounds[i] : co2Grams >= bounds[i]) i++;
+    return LETTERS[i];
+}
+
+/**
+ * Former CometWeb letter bands (`carbon-badge-bands-v1`, strict `<`):
+ * A+ < 0.10, A < 0.20, B < 0.40, C < 0.70, D < 1.00, else F.
+ * Used only for API responses that do not name a `grade_scale`.
+ * Local estimates and current API responses use {@link swdV4Rating}.
+ */
+export function co2ToScore(co2Grams: number): ScoreLetter {
+    return letterFor(co2Grams, false);
+}
+
+/**
+ * Map CO₂e grams to the SWD v4 digital carbon rating: A+ ≤ 0.040, A ≤ 0.079,
+ * B ≤ 0.145, C ≤ 0.209, D ≤ 0.278, E ≤ 0.359, else F (CO2.js `outputRating`).
+ */
+export function swdV4Rating(co2Grams: number): ScoreLetter {
+    return letterFor(co2Grams, true);
+}
+
+/** Letter for grams on the given scale; no scale means the former bands. */
+export function scoreForScale(co2Grams: number, scale: GradeScale | null | undefined): ScoreLetter {
+    return letterFor(co2Grams, scale === GRADE_SCALE_SWD_V4_RATING);
+}
+
+export function isScoreLetter(value: unknown): value is ScoreLetter {
+    return LETTERS.includes(value as ScoreLetter);
 }

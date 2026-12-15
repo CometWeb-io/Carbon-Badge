@@ -1374,6 +1374,9 @@
       .b-d {
         background: #f5a35b;
       }
+      .b-e {
+        background: #f28a5b;
+      }
       .b-f {
         background: #ef6b5b;
       }
@@ -1595,7 +1598,7 @@
       }
       .bandtable {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(7, minmax(0, 1fr));
         margin-top: 24px;
         border: 1px solid var(--line-2);
         border-radius: var(--r-panel);
@@ -1665,7 +1668,7 @@
         .bandtable {
           grid-template-columns: repeat(3, minmax(0, 1fr));
         }
-        .bandtable div:nth-child(4) {
+        .bandtable div:nth-child(3n + 1) {
           border-left: 0;
         }
         .bandtable div:nth-child(n + 4) {
@@ -2899,7 +2902,7 @@
               <div class="calc-out" id="calc-out" aria-live="polite">
                 <div><small>Energy</small><b id="calc-wh">0.300 Wh</b></div>
                 <div><small>CO₂e</small><b id="calc-g">0.148 g</b></div>
-                <div><small>Score</small><b id="calc-band">A</b></div>
+                <div><small>Score</small><b id="calc-band">C</b></div>
               </div>
               <pre class="formula">
 <b>CO₂e</b> = data_GB × (E_operational + E_embodied) × 494
@@ -2952,17 +2955,19 @@ data_GB = bytes / 1,000,000,000</pre
               </p>
             </div>
           </div>
-          <div class="bandtable reveal" aria-label="CometWeb Score bands">
-            <div><b class="b-ap">A+</b><span>&lt; 0.10 g</span>under 0.67 MB</div>
-            <div><b class="b-a">A</b><span>&lt; 0.20 g</span>under 1.35 MB</div>
-            <div><b class="b-b">B</b><span>&lt; 0.40 g</span>under 2.70 MB</div>
-            <div><b class="b-c">C</b><span>&lt; 0.70 g</span>under 4.72 MB</div>
-            <div><b class="b-d">D</b><span>&lt; 1.00 g</span>under 6.75 MB</div>
-            <div><b class="b-f">F</b><span>≥ 1.00 g</span>6.75 MB or more</div>
+          <div class="bandtable reveal" aria-label="SWD v4 digital carbon rating">
+            <div><b class="b-ap">A+</b><span>≤ 0.040 g</span>up to 0.27 MB</div>
+            <div><b class="b-a">A</b><span>≤ 0.079 g</span>up to 0.53 MB</div>
+            <div><b class="b-b">B</b><span>≤ 0.145 g</span>up to 0.98 MB</div>
+            <div><b class="b-c">C</b><span>≤ 0.209 g</span>up to 1.41 MB</div>
+            <div><b class="b-d">D</b><span>≤ 0.278 g</span>up to 1.88 MB</div>
+            <div><b class="b-e">E</b><span>≤ 0.359 g</span>up to 2.42 MB</div>
+            <div><b class="b-f">F</b><span>&gt; 0.359 g</span>over 2.42 MB</div>
           </div>
           <p class="note reveal">
-            The letters are CometWeb's own fixed bands (<code class="inl">carbon-badge-bands-v1</code>),
-            not the Sustainable Web Design Digital Carbon Rating. Megabyte equivalents assume the
+            The letters follow the Sustainable Web Design v4 digital carbon rating, with the same
+            thresholds as CO2.js 0.19. A published result shows the letter the CometWeb API graded;
+            a local estimate grades its own grams on the same scale. Megabyte equivalents assume the
             first-load transfer formula.
           </p>
         </div>
@@ -3334,26 +3339,28 @@ import '@cometweb/carbon-badge/embed';</div>
         /* SWD Model v4 as used by the badge's estimate mode (docs/model-factors.json). */
         var KWH_PER_GB = 0.055 + 0.059 + 0.08 + (0.012 + 0.013 + 0.081);
         var GRID = 494;
+        /* SWD v4 digital carbon rating (CO2.js 0.19 SWDMV4_RATINGS), thresholds inclusive. */
         var BANDS = [
-          [0.1, "A+"],
-          [0.2, "A"],
-          [0.4, "B"],
-          [0.7, "C"],
-          [1.0, "D"],
+          [0.04, "A+"],
+          [0.079, "A"],
+          [0.145, "B"],
+          [0.209, "C"],
+          [0.278, "D"],
+          [0.359, "E"],
           [Infinity, "F"],
         ];
         function grams(bytes) {
           return (bytes / 1e9) * KWH_PER_GB * GRID;
         }
         function band(g) {
-          for (var i = 0; i < BANDS.length; i++) if (g < BANDS[i][0]) return i;
+          for (var i = 0; i < BANDS.length; i++) if (g <= BANDS[i][0]) return i;
           return BANDS.length - 1;
         }
-        /* Position on a scale of six equal-width bands, 0..1. */
+        /* Position on a scale of seven equal-width bands, 0..1. */
         function bandPos(g) {
           var i = band(g);
           var lo = i === 0 ? 0 : BANDS[i - 1][0];
-          var hi = i === BANDS.length - 1 ? 2 : BANDS[i][0];
+          var hi = i === BANDS.length - 1 ? 0.7 : BANDS[i][0];
           var k = Math.max(0, Math.min(1, (g - lo) / (hi - lo)));
           return (i + 0.08 + k * 0.84) / BANDS.length;
         }

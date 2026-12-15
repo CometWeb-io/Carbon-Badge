@@ -7,7 +7,7 @@
 [![MIT](https://img.shields.io/badge/license-MIT-034C32)](LICENSE)
 [![Website](https://img.shields.io/badge/website-carbon--badge.cometweb.io-05F29B)](https://carbon-badge.cometweb.io/)
 
-It is a web component with zero runtime dependencies, light and dark themes and three visual variants. The lightweight embed has a **10,700 B gzip initial-load CI budget**; the full SDK retains a **14,000 B** budget. The badge documents a **SWDM v4 first-load lite approximation** for a first document load: it is not a full visitor/cache model, an ESG certificate or a claim of a web-wide percentile. Product page: [cometweb.io/carbon-badge](https://cometweb.io/carbon-badge).
+It is a web component with zero runtime dependencies, light and dark themes and three visual variants. The lightweight embed has an **11,000 B gzip initial-load CI budget**; the full SDK has a **14,600 B** budget. The badge documents a **SWDM v4 first-load lite approximation** for a first document load: it is not a full visitor/cache model, an ESG certificate or a claim of a web-wide percentile. Product page: [cometweb.io/carbon-badge](https://cometweb.io/carbon-badge).
 
 ## Add it in one minute
 
@@ -15,13 +15,13 @@ Paste this where the badge should appear. No account, API key, cookies or tracki
 
 ```html
 <script type="module"
-  src="https://cdn.jsdelivr.net/npm/@cometweb/carbon-badge@2.0.7/dist/cometweb-carbon-badge.esm.js"
-  integrity="sha384-5bPSZPDLIucHdDGUKNmjLyfW/G6WfaEuJwSQ3Pn2NpMCb0oyonTqY4YN1wfqNiBN"
+  src="https://cdn.jsdelivr.net/npm/@cometweb/carbon-badge@2.1.0/dist/cometweb-carbon-badge.esm.js"
+  integrity="sha384-tMBySjMpLgZfr0mVhMY2/9Cjv3GDjxR3Yn0JErqhi/a+Y3xjV7xD8tFhqbDcq23/"
   crossorigin="anonymous"></script>
 <cometweb-carbon-badge theme="light" mode="estimate"></cometweb-carbon-badge>
 ```
 
-The same file is served from `https://cometweb.io/scripts/carbon-badge/2.0.7/cometweb-carbon-badge.esm.js` with the same hash. It is the single-file SDK, so one SRI hash covers all of its JavaScript. Use `theme="dark"` on dark backgrounds, and see [Choose a look](#choose-a-look) for the smaller variants.
+The same file is served from `https://cometweb.io/scripts/carbon-badge/2.1.0/cometweb-carbon-badge.esm.js` with the same hash. It is the single-file SDK, so one SRI hash covers all of its JavaScript. Use `theme="dark"` on dark backgrounds, and see [Choose a look](#choose-a-look) for the smaller variants.
 
 With a bundler:
 
@@ -51,7 +51,7 @@ The default badge measures the current page in the visitor's browser. It makes *
 The copy-ready snippet is above and on the [installation page](https://cometweb.io/carbon-badge#install). To self-host the lightweight split build, serve the complete `dist/embed/` folder:
 
 ```html
-<script type="module" src="/vendor/carbon-badge/2.0.7/carbon-badge.js"></script>
+<script type="module" src="/vendor/carbon-badge/2.1.0/carbon-badge.js"></script>
 <cometweb-carbon-badge theme="dark"></cometweb-carbon-badge>
 ```
 
@@ -110,13 +110,13 @@ All entry points belong to one npm package and share its version.
 
 | Import | Purpose | Production gzip budget |
 | --- | --- | ---: |
-| `@cometweb/carbon-badge/embed` | ESM side effect: registers the component; API/cache code loads only in a visible API or snapshot mode | 10,700 B initially / 15,000 B with all network chunks |
+| `@cometweb/carbon-badge/embed` | ESM side effect: registers the component; API/cache code loads only in a visible API or snapshot mode | 11,000 B initially / 15,100 B with all network chunks |
 | `@cometweb/carbon-badge/api` | API client and response parser, without registering the component; ESM and CommonJS | 3,500 B per format |
-| `@cometweb/carbon-badge` | Existing full SDK with named exports and automatic registration; single-file ESM and UMD | 14,000 B per format |
+| `@cometweb/carbon-badge` | Existing full SDK with named exports and automatic registration; single-file ESM and UMD | 14,600 B per format |
 
 The embed is a side-effect entry with no public named exports. Use the root SDK for `CometWebCarbonBadge`, scoring helpers or programmatic registration, and `/api` for `fetchSingleFlight`, `parseApiResponse`, API URL validation and retry-delay helpers. Existing root imports keep their API.
 
-Local mode never requests the optional module. API/snapshot mode loads it once per page; subsequent badge instances and reloads reuse the browser's module cache. The complete network embed has a 15,000 B gzip budget, slightly larger than the single-file SDK budget. Splitting reduces initial local loading, not every integration's total download.
+Local mode never requests the optional module. API/snapshot mode loads it once per page; subsequent badge instances and reloads reuse the browser's module cache. The complete network embed has a 15,100 B gzip budget, slightly larger than the single-file SDK budget. Splitting reduces initial local loading, not every integration's total download.
 
 Publish each embed directory as one immutable version. Copying only the entry, renaming it, or changing just its query string can break relative module resolution or mix versions. Serve all JavaScript with a JavaScript MIME type. CSP `script-src` must permit the module origin; network modes additionally need `connect-src https://app.cometweb.io`. `dist/release-manifest.json` records the module graph and every artifact's hash/SRI, including the optional chunk; chunk file names alone are not an integrity guarantee.
 
@@ -140,7 +140,7 @@ An unavailable measurement displays **N/D**, not a made-up A+ score. A remote UR
 </cometweb-carbon-badge>
 ```
 
-`green-host` is a legacy attribute and is ignored in local mode. The badge does not verify hosting claims. Letter grades are fixed product bands; a percentile appears only when supplied by the API.
+`green-host` is a legacy attribute and is ignored in local mode. The badge does not verify hosting claims, so a local estimate always uses `greenHostingFactor = 0`. Letters follow the SWD v4 digital carbon rating; a percentile appears only when supplied by the API.
 
 | Attribute | Default | Description |
 | --- | --- | --- |
@@ -179,16 +179,25 @@ Cheap published snapshot read on the server: `GET /api/public/carbon-badge/id/{p
 
 ## Scoring and methodology
 
-Letters are the **CometWeb Carbon Score** (`carbon-badge-bands-v1`) — product bands, not the public Digital Carbon Rating Scale.
+Letters follow the [SWD v4 digital carbon rating](https://sustainablewebdesign.org/digital-carbon-ratings/), the same thresholds as CO2.js 0.19 (`SWDMV4_RATINGS`). Each threshold includes its upper value, so 0.040 g is still A+ and 0.0401 g is A.
 
-| CometWeb Score | CO₂e / page load | Meaning |
-| --- | ---: | --- |
-| A+ | < 0.10 g | Exceptionally clean |
-| A | < 0.20 g | Very clean |
-| B | < 0.40 g | Band B |
-| C | < 0.70 g | Band C |
-| D | < 1.00 g | Band D |
-| F | ≥ 1.00 g | High emissions |
+| Letter | CO₂e / page load |
+| --- | ---: |
+| A+ | ≤ 0.040 g |
+| A | ≤ 0.079 g |
+| B | ≤ 0.145 g |
+| C | ≤ 0.209 g |
+| D | ≤ 0.278 g |
+| E | ≤ 0.359 g |
+| F | > 0.359 g |
+
+Where the letter comes from:
+
+- **Published snapshot and API modes.** The CometWeb API grades the page and sends the letter with `grade_scale: "swd_v4_rating"` and `formula_version: "swd_v4_co2js_0_19"`. The badge shows that letter as sent and does not re-grade the grams. A response that names an unknown `grade_scale` renders N/D. The API still sends `score_model_id: "carbon-badge-bands-v1"` so that 2.0.x badges keep working.
+- **Older API responses** without `grade_scale` keep the former CometWeb bands (`carbon-badge-bands-v1`: A+ < 0.10 g, A < 0.20 g, B < 0.40 g, C < 0.70 g, D < 1.00 g, F from 1.00 g), exactly as before.
+- **Local estimate.** The badge computes the grams with the SWD v4 per-byte formula below and grades them on the SWD v4 scale.
+
+The grams use the SWD v4 per-byte model (CO2.js 0.19 `perByte`, decimal GB = 10⁹ bytes):
 
 ```text
 CO₂e = data_GB × (E_operational + E_embodied) × grid_intensity

@@ -15,6 +15,7 @@ const CACHE_PREFIX = `cometweb:carbon-badge:v${BADGE_CACHE_SCHEMA}:`;
 const CACHE_INDEX_KEY = 'cometweb:carbon-badge:index';
 /** Owned legacy prefixes only — never wipe arbitrary `cwb:` host keys. */
 const OWNED_LEGACY_PREFIXES = [
+    'cometweb:carbon-badge:v8:',
     'cometweb:carbon-badge:v7:',
     'cometweb:carbon-badge:v6:',
     'cometweb:carbon-badge:v5:',

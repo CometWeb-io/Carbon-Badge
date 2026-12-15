@@ -10,8 +10,8 @@ import type {
     MeasurementSource,
     MeasurementStatus,
 } from './types';
-import { SCORE_MODEL_ID_COMETWEB_BANDS_V1 } from './types';
-import { co2ToScore } from './estimator';
+import { GRADE_SCALE_SWD_V4_RATING, SCORE_MODEL_ID_COMETWEB_BANDS_V1 } from './types';
+import { isScoreLetter, scoreForScale } from './estimator';
 import { toFiniteNumberOrNull } from './utils';
 import { canonicalizeBadgeUrl, trustedEvidenceUrl } from './url';
 export { canonicalizeBadgeUrl } from './url';
@@ -87,7 +87,9 @@ export function normalizeBadgeData(
     const status = parseMeasurementStatus(data.status) ?? 'unknown';
     const source = data.source === undefined ? null : mapMeasurementSource(data.source);
     data = { ...data, url: url ?? '', source, evidenceUrl: trustedEvidenceUrl(data.evidenceUrl, data.publicId)?.href ?? null };
-    const unsupportedModel = data.scoreModelId && data.scoreModelId !== SCORE_MODEL_ID_COMETWEB_BANDS_V1;
+    const gradeScale = data.gradeScale === GRADE_SCALE_SWD_V4_RATING ? GRADE_SCALE_SWD_V4_RATING : null;
+    const unsupportedModel = data.scoreModelId && data.scoreModelId !== SCORE_MODEL_ID_COMETWEB_BANDS_V1 ||
+        data.gradeScale != null && gradeScale === null;
     if (
         co2 === null ||
         co2 < 0 ||
@@ -118,7 +120,12 @@ export function normalizeBadgeData(
     return {
         ...data,
         co2Grams: co2,
-        score: co2ToScore(co2),
+        // A server letter graded on the SWD v4 scale is kept as given. Local
+        // estimates and the former bands are always re-derived from grams.
+        score: gradeScale && source !== 'estimate' && isScoreLetter(data.score)
+            ? data.score
+            : scoreForScale(co2, gradeScale),
+        gradeScale,
         status,
         source,
         cleanerThan,

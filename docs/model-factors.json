@@ -2,6 +2,8 @@
   "id": "swdm-v4-global-494-v1",
   "formulaId": "swdm-v4-lite-first-load-v1",
   "scoreModelId": "carbon-badge-bands-v1",
+  "gradeScale": "swd_v4_rating",
+  "ratingThresholdsGramsInclusive": { "A+": 0.040, "A": 0.079, "B": 0.145, "C": 0.209, "D": 0.278, "E": 0.359 },
   "scope": "first-load approximation using observed document transfer",
   "bytesPerGB": 1000000000,
   "gridIntensityGCo2ePerKwh": 494,

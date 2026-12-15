@@ -46,8 +46,16 @@ export interface BadgeData {
     /** Set only when a measurement exists; null on N/D / error. */
     source: MeasurementSource | null;
     formulaId: string | null;
-    /** Product score model id (CometWeb bands, not Digital Carbon Rating). */
+    /**
+     * Compatibility model id. `carbon-badge-bands-v1` is still sent by the API
+     * next to `grade_scale`; on its own it means the former CometWeb bands.
+     */
     scoreModelId: string | null;
+    /**
+     * Scale the letter was graded on. `swd_v4_rating` is the SWD v4 digital
+     * carbon rating; absent or null means the former `carbon-badge-bands-v1` bands.
+     */
+    gradeScale?: GradeScale | null;
     measurementMethod: string | null;
     measuredAt: string | null;
     validUntil: string | null;
@@ -77,7 +85,10 @@ export interface BadgeData {
     coverageRatio?: number;
 }
 
-export type ScoreLetter = 'A+' | 'A' | 'B' | 'C' | 'D' | 'F';
+export type ScoreLetter = 'A+' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+
+/** Letter scales the widget understands. */
+export type GradeScale = typeof GRADE_SCALE_SWD_V4_RATING;
 
 export type BadgeTheme = 'dark' | 'light';
 
@@ -103,6 +114,10 @@ export interface APIResponse {
     url?: string;
     co2_grams?: number | null;
     score?: string | null;
+    /** Server letter; equal to `score` on current API responses. */
+    grade?: string | null;
+    /** Scale of `score` / `grade`, e.g. `swd_v4_rating`. Absent on older responses. */
+    grade_scale?: string | null;
     cleaner_than?: number | null;
     page_weight_kb?: number | null;
     green_host?: boolean | null;
@@ -124,13 +139,16 @@ export interface APIResponse {
     status?: MeasurementStatus | string;
     benchmark?: number | null;
     score_model_id?: string | null;
+    stale_reason?: string | null;
 }
 
-export const BADGE_CACHE_SCHEMA = 8;
-export const BADGE_VERSION = '2.0.7';
+export const BADGE_CACHE_SCHEMA = 9;
+export const BADGE_VERSION = '2.1.0';
 export const FACTOR_SET_ID_SWDM_V4 = 'swdm-v4-global-494-v1';
 export const FORMULA_ID_SWDM_V4_LITE_FIRST_LOAD_V1 = 'swdm-v4-lite-first-load-v1';
 export const FORMULA_ID_TRANSFER_V2 = 'cometweb_scan_transfer_v2';
 export const SCORE_MODEL_ID_COMETWEB_BANDS_V1 = 'carbon-badge-bands-v1';
+/** SWD v4 digital carbon rating (CO2.js `SWDMV4_RATINGS`, compared with `<=`). */
+export const GRADE_SCALE_SWD_V4_RATING = 'swd_v4_rating';
 
 export const FORMULA_ID_SWDM_V4_LITE_RESOURCE_SIZES_V1 = 'swdm-v4-lite-resource-sizes-v1';

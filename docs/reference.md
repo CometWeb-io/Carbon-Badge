@@ -10,7 +10,7 @@ Self-host the entire `dist/embed/` directory under an immutable version path, re
 
 An embed module load has a separate 8-second deadline before API work begins. Missing, blocked or timed-out chunks render N/D; they never trigger a local-grade fallback. Disconnecting or changing attributes cancels the measurement continuation and retry delay. Native `import()` cannot abort the chunk's asset request; a late module may finish loading but cannot start the cancelled API call or render its grade. The existing 8-second HTTP/body timeout then applies independently per request, with bounded retries.
 
-The release manifest retains its legacy root ESM/UMD fields and adds API formats, the embed graph (static and dynamic imports), initial/optional file lists, and an `artifacts` array with SHA-256, SRI, byte count and gzip byte count for every JavaScript file. **Entry SRI does not verify imported chunks in the browser**; artifact hashes allow release/package verification, not a transitive browser integrity claim. CI totals the full static-import closure for the 10,500 B initial embed budget and all embed modules for the 15,000 B full-network budget. SDK formats each retain 14,000 B limits; API formats each have 3,500 B limits. Sizes are gzip level 9 per file; HTTP headers, JSON responses and uncompressed parsing costs are separate.
+The release manifest retains its legacy root ESM/UMD fields and adds API formats, the embed graph (static and dynamic imports), initial/optional file lists, and an `artifacts` array with SHA-256, SRI, byte count and gzip byte count for every JavaScript file. **Entry SRI does not verify imported chunks in the browser**; artifact hashes allow release/package verification, not a transitive browser integrity claim. CI totals the full static-import closure for the 11,000 B initial embed budget and all embed modules for the 15,100 B full-network budget. SDK formats each have 14,600 B limits; API formats each have 3,500 B limits. Sizes are gzip level 9 per file; HTTP headers, JSON responses and uncompressed parsing costs are separate.
 
 Build-artifact browser tests cover the split graph, CORS and SRI. `test:e2e:source` skips these cases; it is a development check, not the release gate.
 
@@ -56,18 +56,25 @@ Percentile (“% of modelled cohort”) is shown only when the API provides a re
 
 ## Scoring
 
-Letters are the **CometWeb Carbon Score** (`carbon-badge-bands-v1`). They are product bands, **not** the public [Digital Carbon Rating Scale](https://sustainablewebdesign.org/digital-carbon-ratings/).
+Letters follow the [SWD v4 digital carbon rating](https://sustainablewebdesign.org/digital-carbon-ratings/) (CO2.js 0.19 `SWDMV4_RATINGS`, each threshold inclusive).
 
-| CometWeb Score | CO₂e / page load | Meaning |
-|-------|--------------|---------|
-| A+    | &lt; 0.10 g  | Exceptionally clean |
-| A     | &lt; 0.20 g  | Very clean |
-| B     | &lt; 0.40 g  | Band B |
-| C     | &lt; 0.70 g  | Band C |
-| D     | &lt; 1.00 g  | Band D |
-| F     | ≥ 1.00 g     | High emissions |
+| Letter | CO₂e / page load |
+|-------|--------------|
+| A+    | ≤ 0.040 g |
+| A     | ≤ 0.079 g |
+| B     | ≤ 0.145 g |
+| C     | ≤ 0.209 g |
+| D     | ≤ 0.278 g |
+| E     | ≤ 0.359 g |
+| F     | &gt; 0.359 g |
 
-Sales promise (honest): *estimated page-load footprint — with date, method, and a link to the result* — not ESG certification and not a claim of Digital Carbon Rating equivalence.
+- A response with `grade_scale: "swd_v4_rating"` carries the server letter in `grade` (equal to `score`). The badge shows it as sent; `badgeData.gradeScale` is `swd_v4_rating`. A missing or malformed letter on that scale is derived from `co2_grams` on the same scale. Any other `grade_scale` value is refused (N/D).
+- A response without `grade_scale` is graded from `co2_grams` on the former CometWeb bands (`carbon-badge-bands-v1`: A+ &lt; 0.10 g, A &lt; 0.20 g, B &lt; 0.40 g, C &lt; 0.70 g, D &lt; 1.00 g, F from 1.00 g).
+- `score_model_id: "carbon-badge-bands-v1"` remains the compatibility identifier on every response; published snapshots still require it.
+- A published snapshot priced by an earlier formula is served as `stale` with `stale_reason: "formula_superseded"` and no grams or letter; the badge renders N/D.
+- Local estimates are graded on the SWD v4 scale (`gradeScale: "swd_v4_rating"`). `swdV4Rating(grams)` is exported; `co2ToScore` keeps the former bands.
+
+Sales promise (honest): *estimated page-load footprint — with date, method, and a link to the result* — not ESG certification. The letter applies the SWD v4 rating thresholds to a modelled figure; it is not a third-party rating of the site.
 
 ## Methodology
 
@@ -126,7 +133,7 @@ The first-load formula is checked against a golden matrix generated independentl
 
 The local factor set is `swdm-v4-global-494-v1`. [model-factors.json](model-factors.json) records coefficients, decimal GB, review date and source. The source does not pin a grid dataset year, so `gridDataYear` is null. No regional intensity or confidence range is invented. Local measurement windows use elapsed document milliseconds, not wall-clock timestamps. The cutoff does not describe an entire visitor session.
 
-Cache schema 8 includes package version, score-model ID and factor-set ID in its namespace and removes older badge-owned schemas. It never clears unrelated host storage. Non-published cached results omit proof URLs; fresh network results retain their validated URL. Published snapshots bypass storage entirely. Unknown cached sources/statuses/models cannot receive a letter. Network expiry forces a recheck while connected; disconnect cancels timers and subscriptions.
+Cache schema 9 includes package version, score-model ID and factor-set ID in its namespace and removes older badge-owned schemas. It never clears unrelated host storage. Non-published cached results omit proof URLs; fresh network results retain their validated URL. Published snapshots bypass storage entirely. Unknown cached sources/statuses/models cannot receive a letter. Network expiry forces a recheck while connected; disconnect cancels timers and subscriptions.
 
 See [api-response.schema.json](api-response.schema.json) for the provider contract. Runtime checks also enforce subject identity, safe URLs, timestamp ordering and current freshness. The schema alone cannot validate those relationships, backend scan policy, revocation propagation or scientific accuracy.
 
